@@ -1,0 +1,13 @@
+[project]
+name = "padel-ai-worker"
+version = "0.1.0"
+description = "AI worker that cuts padel videos into game moments (MVP, no ML)"
+requires-python = ">=3.13"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+
+[tool.mypy]
+python_version = "3.13"
+ignore_missing_imports = true
