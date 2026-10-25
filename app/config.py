@@ -29,5 +29,15 @@ class Settings(BaseSettings):
     frame_height_analysis: int = 90
     tmp_dir: str = "/tmp/ai-worker"
 
+    # ML segmentation
+    use_ml_segmentation: bool = False
+    ml_player_model: str = "yolov8n.pt"
+    ml_imgsz: int = 640
+    ml_conf: float = 0.25
+    ml_track_fps: float = 5.0
+    ml_device: str | None = None
+    court_homography_path: str | None = None
+    court_homography_json: str | None = None
+
 
 settings = Settings()
