@@ -14,13 +14,13 @@ class PointSegment:
 class RallySegmenter:
     def __init__(
         self,
-        min_point_seconds: float = 8.0,
+        min_point_seconds: float = 5.0,
         max_point_seconds: float = 90.0,
-        min_pause_seconds: float = 4.0,
-        pause_motion_threshold: float = 0.02,
-        smooth_window: int = 3,
-        pre_roll: float = 1.0,
-        post_roll: float = 1.0,
+        min_pause_seconds: float = 2.5,
+        pause_motion_threshold: float = 0.01,
+        smooth_window: int = 5,
+        pre_roll: float = 0.5,
+        post_roll: float = 0.5,
     ):
         self.min_point_seconds = min_point_seconds
         self.max_point_seconds = max_point_seconds
@@ -41,7 +41,7 @@ class RallySegmenter:
             hi = min(n, i + self.smooth_window // 2 + 1)
             sm.append(sum(motion_1s[lo:hi]) / (hi - lo))
         med = sorted(sm)[len(sm) // 2]
-        thresh = min(self.pause_motion_threshold, med * 0.7)
+        thresh = max(self.pause_motion_threshold, med * 0.4)
         pauses = [s < thresh for s in sm]
         intervals = []
         run = None
@@ -58,13 +58,13 @@ class RallySegmenter:
         points = []
         prev_end = 0
         for (a, b) in intervals:
-            if a - prev_end >= 8.0:
+            if a - prev_end >= self.min_point_seconds:
                 s = max(0.0, prev_end - self.pre_roll)
                 e = min(duration, a + self.post_roll)
                 if e - s >= self.min_point_seconds and e - s <= self.max_point_seconds:
                     points.append(PointSegment(start=s, end=e, confidence=0.6))
             prev_end = b
-        if n - prev_end >= 8.0:
+        if n - prev_end >= self.min_point_seconds:
             s = max(0.0, prev_end - self.pre_roll)
             e = min(duration, n + self.post_roll)
             if e - s >= self.min_point_seconds and e - s <= self.max_point_seconds:

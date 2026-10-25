@@ -58,6 +58,9 @@ class Processor:
             shutil.rmtree(work_dir, ignore_errors=True)
 
     def _detect_ml(self, video_path: str):
+        import cv2
+        import numpy as np
+
         from .ml.court import load_homography_from_env_or_file
         from .ml.player_tracker import PlayerTracker
         from .ml.video_utils import get_duration_fps, iter_frames
@@ -72,27 +75,19 @@ class Processor:
         )
         load_homography_from_env_or_file(self._settings)
         seg = RallySegmenter(pre_roll=self._settings.pre_roll_seconds, post_roll=self._settings.post_roll_seconds)
-        track_fps = getattr(self._settings, "ml_track_fps", 5.0)
         motion = []
-        for t, frame in iter_frames(video_path, sample_fps=track_fps):
-            tracks = tracker.track(frame, persist=True)
-            # motion proxy: sum of speeds of tracked people
-            motion.append(len(tracks) * 0.01)  # fallback; compute from prev if needed
-        # better motion: use frame diff
-        motion = []
-        import cv2
-        import numpy as np
-
         prev = None
         for t, frame in iter_frames(video_path, sample_fps=1.0):
+            tracks = tracker.track(frame)
             small = cv2.resize(frame, (320, 180))
             gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
             if prev is None:
                 motion.append(0.0)
             else:
                 d = np.abs(gray.astype(np.int16) - prev.astype(np.int16))
-                frac = float(np.mean(d > 20))
-                motion.append(frac * 10.0)
+                frac = float(np.mean(d > 15))
+                activity = frac * 12.0 + min(len(tracks), 4) * 0.5
+                motion.append(activity)
             prev = gray
         points = seg.segment(motion, dur)
         from .detectors.scene_detector import SceneClip
