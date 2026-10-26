@@ -14,13 +14,13 @@ class PointSegment:
 class RallySegmenter:
     def __init__(
         self,
-        min_point_seconds: float = 5.0,
-        max_point_seconds: float = 90.0,
-        min_pause_seconds: float = 2.5,
-        pause_motion_threshold: float = 0.01,
-        smooth_window: int = 5,
-        pre_roll: float = 0.5,
-        post_roll: float = 0.5,
+        min_point_seconds: float = 4.0,
+        max_point_seconds: float = 120.0,
+        min_pause_seconds: float = 1.5,
+        pause_motion_threshold: float = 0.005,
+        smooth_window: int = 7,
+        pre_roll: float = 0.8,
+        post_roll: float = 0.8,
     ):
         self.min_point_seconds = min_point_seconds
         self.max_point_seconds = max_point_seconds
@@ -41,7 +41,7 @@ class RallySegmenter:
             hi = min(n, i + self.smooth_window // 2 + 1)
             sm.append(sum(motion_1s[lo:hi]) / (hi - lo))
         med = sorted(sm)[len(sm) // 2]
-        thresh = max(self.pause_motion_threshold, med * 0.4)
+        thresh = max(self.pause_motion_threshold, med * 0.15)
         pauses = [s < thresh for s in sm]
         intervals = []
         run = None
@@ -69,4 +69,15 @@ class RallySegmenter:
             e = min(duration, n + self.post_roll)
             if e - s >= self.min_point_seconds and e - s <= self.max_point_seconds:
                 points.append(PointSegment(start=s, end=e, confidence=0.6))
-        return points
+        # merge close points
+        merged = []
+        for p in points:
+            if not merged:
+                merged.append(p)
+                continue
+            last = merged[-1]
+            if p.start <= last.end + 3.0:
+                last.end = max(last.end, p.end)
+            else:
+                merged.append(p)
+        return merged

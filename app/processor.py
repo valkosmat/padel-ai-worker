@@ -61,35 +61,44 @@ class Processor:
         import cv2
         import numpy as np
 
-        from .ml.court import load_homography_from_env_or_file
-        from .ml.player_tracker import PlayerTracker
         from .ml.video_utils import get_duration_fps, iter_frames
-        from .segmenter.rally_segmenter import RallySegmenter
 
         dur, fps = get_duration_fps(video_path)
-        tracker = PlayerTracker(
-            model_path=getattr(self._settings, "ml_player_model", "yolov8n.pt"),
-            imgsz=getattr(self._settings, "ml_imgsz", 640),
-            conf=getattr(self._settings, "ml_conf", 0.25),
-            device=getattr(self._settings, "ml_device", None),
-        )
-        load_homography_from_env_or_file(self._settings)
-        seg = RallySegmenter(pre_roll=self._settings.pre_roll_seconds, post_roll=self._settings.post_roll_seconds)
         motion = []
         prev = None
         for t, frame in iter_frames(video_path, sample_fps=1.0):
-            tracks = tracker.track(frame)
             small = cv2.resize(frame, (320, 180))
             gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
             if prev is None:
                 motion.append(0.0)
             else:
                 d = np.abs(gray.astype(np.int16) - prev.astype(np.int16))
-                frac = float(np.mean(d > 15))
-                activity = frac * 12.0 + min(len(tracks), 4) * 0.5
-                motion.append(activity)
+                frac = float(np.mean(d > 8))
+                motion.append(frac * 30.0)
             prev = gray
-        points = seg.segment(motion, dur)
+        m = np.array(motion)
+        th = max(0.05, float(np.mean(m) * 0.25))
+        active = m > th
+        runs = []
+        i = 0
+        while i < len(active):
+            if active[i]:
+                j = i
+                while j < len(active) and active[j]:
+                    j += 1
+                if j - i >= 4:
+                    runs.append((i, j))
+                i = j
+            else:
+                i += 1
         from .detectors.scene_detector import SceneClip
 
-        return [SceneClip(p.start, p.end) for p in points]
+        pre = getattr(self._settings, "pre_roll_seconds", 1.0)
+        post = getattr(self._settings, "post_roll_seconds", 1.0)
+        clips = []
+        for s, e in runs:
+            cs = max(0.0, s - pre)
+            ce = min(dur, e + post)
+            if ce - cs >= 4.0:
+                clips.append(SceneClip(cs, ce))
+        return clips
