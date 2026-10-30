@@ -39,5 +39,19 @@ class Settings(BaseSettings):
     court_homography_path: str | None = None
     court_homography_json: str | None = None
 
+    # Activity-based rally segmentation
+    ml_activity_fps: float = 10.0
+    ml_start_threshold: float = 0.03
+    ml_continue_threshold: float = 0.015
+    ml_pause_seconds: float = 3.0
+    ml_smooth_seconds: float = 0.5
+    ml_min_core_seconds: float = 2.5
+    ml_split_search_seconds: float = 12.0
+    ml_audio_enabled: bool = True
+    ml_audio_hit_ratio: float = 1.8
+    ml_audio_min_rms: float = 2000.0
+    ml_audio_baseline_seconds: float = 15.0
+    ml_audio_motion_gate: float = 0.01
+
 
 settings = Settings()
