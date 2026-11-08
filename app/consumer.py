@@ -23,6 +23,7 @@ class AiWorkerConsumer:
             "group.id": settings.kafka_group_id,
             "auto.offset.reset": "earliest",
             "enable.auto.commit": False,
+            "topic.metadata.refresh.interval.ms": 5000,
         }
         self._consumer = confluent_kafka.Consumer(conf)
 
