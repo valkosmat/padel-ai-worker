@@ -6,6 +6,7 @@ class Settings(BaseSettings):
 
     kafka_broker: str = "kafka:9092"
     kafka_topic: str = "video-processing"
+    kafka_dlq_topic: str = "video-processing-dlq"
     kafka_group_id: str = "ai-worker"
     kafka_poll_timeout_sec: float = 1.0
 

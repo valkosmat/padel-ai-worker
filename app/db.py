@@ -7,6 +7,10 @@ class Database:
     def __init__(self, settings: Settings) -> None:
         self._conninfo = settings.database_url
 
+    def ping(self) -> None:
+        with psycopg.connect(self._conninfo, connect_timeout=2) as conn:
+            conn.execute("SELECT 1")
+
     def insert_clip(self, video_id: int, s3_key: str, start: int, end: int) -> None:
         with psycopg.connect(self._conninfo) as conn:
             conn.execute(

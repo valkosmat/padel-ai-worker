@@ -21,6 +21,9 @@ class Storage:
             config=client_config,
         )
 
+    def healthcheck(self) -> None:
+        self._client.head_bucket(Bucket=self._bucket)
+
     def download(self, key: str, dest_path: str) -> None:
         self._client.download_file(self._bucket, key, dest_path)
 

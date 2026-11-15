@@ -7,3 +7,5 @@
 .ruff_cache
 __pycache__
 *.py[cod]
+scripts
+yolov8n.pt
